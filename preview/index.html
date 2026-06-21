@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avanza — UI Preview</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            g: {
+              bg:      '#EBE7D2',
+              sidebar: '#E2DEC8',
+              surface: '#F4F1E4',
+              border:  '#B4C8A0',
+              muted:   '#638050',
+              text:    '#334E20',
+              ink:     '#1E3012',
+              todo:    '#D2E4BC',
+              prog:    '#A4C488',
+              review:  '#6E9C58',
+              done:    '#486E38',
+            }
+          },
+          boxShadow: {
+            'c-sm':     '4px 4px 8px rgba(30,60,15,0.12), -2px -2px 6px rgba(244,241,228,0.9)',
+            'c-md':     '6px 6px 16px rgba(30,60,15,0.15), -3px -3px 10px rgba(244,241,228,0.85)',
+            'c-lg':     '10px 10px 24px rgba(30,60,15,0.18), -5px -5px 16px rgba(244,241,228,0.8)',
+            'c-lifted': '14px 14px 30px rgba(30,60,15,0.22), -5px -5px 18px rgba(244,241,228,0.78)',
+            'c-sidebar':'4px 0 16px rgba(30,60,15,0.1)',
+          },
+          borderRadius: {
+            'c-sm':  '10px',
+            'c-md':  '14px',
+            'c-lg':  '18px',
+            'c-xl':  '24px',
+            'c-pill':'999px',
+          },
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+
+    .card-hover { transition: all 0.18s ease; }
+    .card-hover:hover {
+      transform: scale(1.02) translateY(-2px);
+      box-shadow: 14px 14px 30px rgba(30,60,15,0.22), -5px -5px 18px rgba(244,241,228,0.78);
+    }
+
+    .btn-lift { transition: all 0.15s ease; }
+    .btn-lift:hover { transform: translateY(-1px); box-shadow: 6px 6px 16px rgba(30,60,15,0.15), -3px -3px 10px rgba(244,241,228,0.85); }
+    .btn-lift:active { transform: scale(0.97) translateY(0); }
+
+    .lane-scroll {
+      overflow-y: auto;
+      max-height: calc(100vh - 200px);
+      scrollbar-width: thin;
+      scrollbar-color: #B4C8A0 transparent;
+    }
+    .lane-scroll::-webkit-scrollbar { width: 4px; }
+    .lane-scroll::-webkit-scrollbar-thumb { background: #B4C8A0; border-radius: 99px; }
+
+    .nav-link { transition: background 0.15s ease; }
+    .nav-link:hover { background: rgba(100,160,80,0.18); }
+    .nav-active { background: rgba(100,160,80,0.22); box-shadow: 3px 3px 7px rgba(30,60,15,0.1), -1px -1px 5px rgba(244,241,228,0.85); }
+
+    .avatar {
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 11px; letter-spacing: 0.03em; flex-shrink: 0;
+    }
+    .tag {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px;
+    }
+    .drag-ghost {
+      transform: rotate(1.5deg) scale(1.03);
+      box-shadow: 14px 14px 30px rgba(30,60,15,0.28), -5px -5px 18px rgba(244,241,228,0.78) !important;
+      opacity: 0.94; z-index: 50; position: relative;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up         { animation: fadeUp 0.28s ease forwards; }
+    .fade-up-1       { animation: fadeUp 0.28s ease 0.06s forwards; opacity: 0; }
+    .fade-up-2       { animation: fadeUp 0.28s ease 0.12s forwards; opacity: 0; }
+    .fade-up-3       { animation: fadeUp 0.28s ease 0.18s forwards; opacity: 0; }
+
+    /* avatar shades — greens only */
+    .av-1 { background: linear-gradient(135deg, #5C8A4A, #3A6030); }
+    .av-2 { background: linear-gradient(135deg, #7AAA68, #5A8848); }
+    .av-3 { background: linear-gradient(135deg, #4A7038, #2C4E20); }
+    .av-4 { background: linear-gradient(135deg, #8EAA74, #6A8A54); }
+
+    svg[data-lucide] { stroke-width: 2; display: inline-block; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-g-bg min-h-screen flex">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="w-56 flex-shrink-0 bg-g-sidebar shadow-c-sidebar flex flex-col py-5 px-3 gap-1.5 z-10" style="min-height:100vh;">
+
+    <!-- Org switcher -->
+    <div class="mb-2">
+      <button class="w-full flex items-center gap-3 p-2.5 rounded-c-md shadow-c-sm btn-lift" style="background:rgba(100,160,80,0.18);">
+        <div class="w-8 h-8 rounded-c-sm shadow-c-sm flex items-center justify-center av-1 avatar text-white">A</div>
+        <div class="flex-1 text-left">
+          <div class="text-xs font-semibold text-g-ink leading-tight">Acme Corp</div>
+          <div class="text-[10px] text-g-muted">4 members</div>
+        </div>
+        <i data-lucide="chevrons-up-down" class="w-4 h-4 text-g-muted flex-shrink-0"></i>
+      </button>
+    </div>
+
+    <div class="px-2 pb-1">
+      <span class="text-[10px] font-semibold uppercase tracking-widest text-g-muted">Projects</span>
+    </div>
+
+    <nav class="flex flex-col gap-0.5">
+      <a href="#" class="nav-link nav-active flex items-center gap-2.5 px-3 py-2 rounded-c-md text-sm font-semibold text-g-ink">
+        <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:#486E38;"></span>
+        Website Redesign
+      </a>
+      <a href="#" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-c-md text-sm text-g-muted">
+        <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:#7AAA68;"></span>
+        Mobile App v2
+      </a>
+      <a href="#" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-c-md text-sm text-g-muted">
+        <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:#5C8A4A;"></span>
+        Backend API
+      </a>
+      <a href="#" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-c-md text-sm text-g-muted">
+        <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:#8EAA74;"></span>
+        Marketing Q3
+      </a>
+      <button class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-c-md text-sm text-g-muted w-full text-left mt-1">
+        <i data-lucide="plus" class="w-4 h-4 flex-shrink-0"></i>
+        New Project
+      </button>
+    </nav>
+
+    <div class="flex-1"></div>
+
+    <div class="pt-2 border-t border-g-border">
+      <div class="px-2 pb-1">
+        <span class="text-[10px] font-semibold uppercase tracking-widest text-g-muted">Workspace</span>
+      </div>
+      <a href="#" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-c-md text-sm text-g-muted">
+        <i data-lucide="users" class="w-4 h-4 flex-shrink-0"></i>
+        Members
+      </a>
+      <a href="#" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-c-md text-sm text-g-muted">
+        <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
+        Settings
+      </a>
+    </div>
+
+    <div class="pt-2 border-t border-g-border">
+      <div class="flex items-center gap-2.5 px-2 py-1.5">
+        <div class="w-8 h-8 rounded-c-pill shadow-c-sm avatar av-1 text-white">SN</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-semibold text-g-ink truncate">Snezhana</div>
+          <div class="text-[10px] text-g-muted truncate">snezhana@gmail.com</div>
+        </div>
+        <button class="text-g-muted hover:text-g-ink transition-colors">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN ═══ -->
+  <main class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-g-surface shadow-c-sm px-6 py-3 flex items-center justify-between gap-4 flex-shrink-0 z-10">
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-g-muted">Acme Corp</span>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-g-border"></i>
+        <span class="font-semibold text-g-ink">Website Redesign</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="flex -space-x-2">
+          <div class="w-7 h-7 rounded-c-pill shadow-c-sm avatar av-1 text-white ring-2 ring-g-surface">SN</div>
+          <div class="w-7 h-7 rounded-c-pill shadow-c-sm avatar av-3 text-white ring-2 ring-g-surface">JD</div>
+          <div class="w-7 h-7 rounded-c-pill shadow-c-sm avatar av-2 text-white ring-2 ring-g-surface">MK</div>
+          <div class="w-7 h-7 rounded-c-pill shadow-c-sm avatar av-4 text-white ring-2 ring-g-surface">AL</div>
+        </div>
+        <div class="w-px h-5 bg-g-border mx-1"></div>
+        <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-c-pill text-xs font-medium text-g-text shadow-c-sm bg-g-surface btn-lift">
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+          Invite
+        </button>
+        <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-c-pill text-xs font-medium text-g-text shadow-c-sm bg-g-surface btn-lift">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- Board -->
+    <div class="flex-1 overflow-x-auto">
+      <div class="flex gap-5 p-6 h-full items-start">
+
+        <!-- ── TO DO ── -->
+        <div class="flex-shrink-0 w-72 fade-up">
+          <div class="rounded-c-lg shadow-c-md p-3 flex flex-col gap-3" style="background:#D2E4BC;">
+
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:#5C8A4A;"></span>
+                <span class="text-sm font-bold text-g-ink tracking-wide uppercase">To Do</span>
+                <span class="text-xs font-semibold text-g-text bg-white/50 px-2 py-0.5 rounded-c-pill shadow-c-sm">5</span>
+              </div>
+              <button class="text-g-muted hover:text-g-ink transition-colors p-0.5">
+                <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="lane-scroll flex flex-col gap-2.5 px-0.5 pb-0.5">
+
+              <!-- dragging card -->
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 drag-ghost cursor-grabbing">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#C4DAAC; color:#2C4E1A;">Design</span>
+                  <span class="tag" style="background:#F2D8D0; color:#7A3820;">High</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink mb-1 leading-snug">Redesign homepage hero section</h3>
+                <p class="text-xs text-g-muted mb-3 leading-relaxed">Update copy, layout, and CTA based on A/B test results.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5 text-[11px] font-medium" style="color:#A05030;">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Jun 24
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-1 text-white shadow-c-sm">SN</div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#BED8C4; color:#1E4A2C;">Dev</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink mb-1 leading-snug">Set up CI/CD pipeline</h3>
+                <p class="text-xs text-g-muted mb-3 leading-relaxed">GitHub Actions for staging and production deployments.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5 text-[11px] text-g-muted">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Jul 3
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-2 text-white shadow-c-sm">MK</div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#D4E0B8; color:#3A5028;">Content</span>
+                  <span class="tag" style="background:#D4EAC4; color:#2A5030;">Low</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink mb-1 leading-snug">Write blog post: 2024 design trends</h3>
+                <div class="flex items-center justify-between mt-3">
+                  <div class="flex items-center gap-1 text-[11px] text-g-muted">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                    3
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-4 text-white shadow-c-sm">AL</div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#C4DAAC; color:#2C4E1A;">Design</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink leading-snug">Create component library in Figma</h3>
+                <div class="flex items-center justify-between mt-3">
+                  <div class="flex items-center gap-1.5 text-[11px] text-g-muted">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Jul 10
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-1 text-white shadow-c-sm">SN</div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#BED8C4; color:#1E4A2C;">Dev</span>
+                  <span class="tag" style="background:#F2D8D0; color:#7A3820;">High</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink leading-snug">Implement dark mode support</h3>
+                <div class="flex items-center justify-between mt-3">
+                  <span class="text-[11px] text-g-muted">No assignee</span>
+                </div>
+              </div>
+            </div>
+
+            <button class="flex items-center gap-2 px-3 py-2 rounded-c-md text-xs font-medium text-g-muted hover:bg-white/30 transition-colors w-full">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              Add card
+            </button>
+          </div>
+        </div>
+
+        <!-- ── IN PROGRESS ── -->
+        <div class="flex-shrink-0 w-72 fade-up-1">
+          <div class="rounded-c-lg shadow-c-md p-3 flex flex-col gap-3" style="background:#A4C488;">
+
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:#3A6030;"></span>
+                <span class="text-sm font-bold text-g-ink tracking-wide uppercase">In Progress</span>
+                <span class="text-xs font-semibold text-g-ink/60 bg-white/30 px-2 py-0.5 rounded-c-pill">3</span>
+              </div>
+              <button class="text-g-ink/50 hover:text-g-ink transition-colors p-0.5">
+                <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="lane-scroll flex flex-col gap-2.5 px-0.5 pb-0.5">
+
+              <!-- drop target -->
+              <div class="border-2 border-dashed rounded-c-md h-14 flex items-center justify-center opacity-70" style="border-color:#4A7A38;">
+                <span class="text-xs font-medium" style="color:#2A5820;">Drop here</span>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#BED8C4; color:#1E4A2C;">Dev</span>
+                  <span class="tag" style="background:#D4E0B8; color:#3A5028;">Medium</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink mb-1 leading-snug">Build REST API endpoints for auth</h3>
+                <p class="text-xs text-g-muted mb-3 leading-relaxed">Register, login, refresh token, logout with JWT.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5 text-[11px] text-g-muted">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Jun 27
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-2 text-white shadow-c-sm">MK</div>
+                </div>
+                <div class="mt-3">
+                  <div class="flex justify-between mb-1">
+                    <span class="text-[10px] text-g-muted">Progress</span>
+                    <span class="text-[10px] text-g-muted font-semibold">60%</span>
+                  </div>
+                  <div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(30,60,15,0.15);">
+                    <div class="h-full rounded-full" style="width:60%; background:linear-gradient(90deg,#5C8A4A,#3A6030);"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#C4DAAC; color:#2C4E1A;">Design</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink mb-1 leading-snug">Wireframes for mobile checkout flow</h3>
+                <p class="text-xs text-g-muted mb-3 leading-relaxed">3-step: cart → address → payment confirmation.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1 text-[11px] text-g-muted">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                    5
+                  </div>
+                  <div class="flex -space-x-1.5">
+                    <div class="w-6 h-6 rounded-c-pill avatar av-1 text-white shadow-c-sm ring-1 ring-g-surface">SN</div>
+                    <div class="w-6 h-6 rounded-c-pill avatar av-3 text-white shadow-c-sm ring-1 ring-g-surface">JD</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#BED8C4; color:#1E4A2C;">Dev</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink leading-snug">Integrate Stripe payment gateway</h3>
+                <div class="flex items-center justify-between mt-3">
+                  <div class="flex items-center gap-1.5 text-[11px] text-g-muted">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Jun 30
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-3 text-white shadow-c-sm">JD</div>
+                </div>
+              </div>
+            </div>
+
+            <button class="flex items-center gap-2 px-3 py-2 rounded-c-md text-xs font-medium text-g-ink/60 hover:bg-white/25 transition-colors w-full">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              Add card
+            </button>
+          </div>
+        </div>
+
+        <!-- ── REVIEW ── -->
+        <div class="flex-shrink-0 w-72 fade-up-2">
+          <div class="rounded-c-lg shadow-c-md p-3 flex flex-col gap-3" style="background:#6E9C58;">
+
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-white/60 flex-shrink-0"></span>
+                <span class="text-sm font-bold text-white tracking-wide uppercase">Review</span>
+                <span class="text-xs font-semibold text-white/70 bg-white/20 px-2 py-0.5 rounded-c-pill">2</span>
+              </div>
+              <button class="text-white/60 hover:text-white transition-colors p-0.5">
+                <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="lane-scroll flex flex-col gap-2.5 px-0.5 pb-0.5">
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#C4DAAC; color:#2C4E1A;">Design</span>
+                  <span class="tag" style="background:#D4EAC4; color:#2A5030;">Low</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink mb-1 leading-snug">Email newsletter template</h3>
+                <p class="text-xs text-g-muted mb-3 leading-relaxed">Monthly update with responsive layout for all clients.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1 text-[11px] text-g-muted">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                    2
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-4 text-white shadow-c-sm">AL</div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-md p-3.5 card-hover cursor-grab">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#BED8C4; color:#1E4A2C;">Dev</span>
+                  <span class="tag" style="background:#D4E0B8; color:#3A5028;">Medium</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink leading-snug">Accessibility audit — WCAG 2.1 AA</h3>
+                <div class="flex items-center justify-between mt-3">
+                  <div class="flex items-center gap-1.5 text-[11px] text-g-muted">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Jul 5
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-2 text-white shadow-c-sm">MK</div>
+                </div>
+              </div>
+            </div>
+
+            <button class="flex items-center gap-2 px-3 py-2 rounded-c-md text-xs font-medium text-white/70 hover:bg-white/20 transition-colors w-full">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              Add card
+            </button>
+          </div>
+        </div>
+
+        <!-- ── DONE ── -->
+        <div class="flex-shrink-0 w-72 fade-up-3">
+          <div class="rounded-c-lg shadow-c-md p-3 flex flex-col gap-3" style="background:#486E38;">
+
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-white/50 flex-shrink-0"></span>
+                <span class="text-sm font-bold text-white tracking-wide uppercase">Done</span>
+                <span class="text-xs font-semibold text-white/60 bg-white/15 px-2 py-0.5 rounded-c-pill">4</span>
+              </div>
+              <button class="text-white/50 hover:text-white transition-colors p-0.5">
+                <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="lane-scroll flex flex-col gap-2.5 px-0.5 pb-0.5">
+
+              <div class="bg-g-surface rounded-c-md shadow-c-sm p-3.5 card-hover cursor-grab opacity-80">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#C4DAAC; color:#2C4E1A;">Design</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink mb-2 leading-snug line-through decoration-g-muted/40">Brand guidelines document</h3>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1 text-[11px] font-medium" style="color:#5C8A4A;">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                    Jun 18
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-1 text-white shadow-c-sm">SN</div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-sm p-3.5 card-hover cursor-grab opacity-80">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#BED8C4; color:#1E4A2C;">Dev</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink leading-snug line-through decoration-g-muted/40">Set up monorepo with Turborepo</h3>
+                <div class="flex items-center justify-between mt-3">
+                  <div class="flex items-center gap-1 text-[11px] font-medium" style="color:#5C8A4A;">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                    Jun 15
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-2 text-white shadow-c-sm">MK</div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-sm p-3.5 card-hover cursor-grab opacity-80">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#D4E0B8; color:#3A5028;">Content</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink leading-snug line-through decoration-g-muted/40">Social media content calendar</h3>
+                <div class="flex items-center justify-between mt-3">
+                  <div class="flex items-center gap-1 text-[11px] font-medium" style="color:#5C8A4A;">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                    Jun 12
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-4 text-white shadow-c-sm">AL</div>
+                </div>
+              </div>
+
+              <div class="bg-g-surface rounded-c-md shadow-c-sm p-3.5 card-hover cursor-grab opacity-80">
+                <div class="flex flex-wrap gap-1.5 mb-2">
+                  <span class="tag" style="background:#BED8C4; color:#1E4A2C;">Dev</span>
+                </div>
+                <h3 class="text-sm font-semibold text-g-ink leading-snug line-through decoration-g-muted/40">Database schema design</h3>
+                <div class="flex items-center justify-between mt-3">
+                  <div class="flex items-center gap-1 text-[11px] font-medium" style="color:#5C8A4A;">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                    Jun 10
+                  </div>
+                  <div class="w-6 h-6 rounded-c-pill avatar av-3 text-white shadow-c-sm">JD</div>
+                </div>
+              </div>
+            </div>
+
+            <button class="flex items-center gap-2 px-3 py-2 rounded-c-md text-xs font-medium text-white/60 hover:bg-white/15 transition-colors w-full">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              Add card
+            </button>
+          </div>
+        </div>
+
+        <!-- Add lane -->
+        <div class="flex-shrink-0 w-60 fade-up-3">
+          <button class="w-full h-14 rounded-c-lg border-2 border-dashed text-g-muted text-sm font-medium flex items-center justify-center gap-2 transition-all hover:bg-g-todo/50" style="border-color:#B4C8A0;">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Add lane
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Badge -->
+  <div class="fixed bottom-6 right-6 z-50">
+    <div class="text-xs font-semibold px-4 py-2 rounded-c-pill shadow-c-md" style="background:#1E3012; color:#F4F1E4; letter-spacing:0.04em;">
+      ✦ Avanza — UI Preview
+    </div>
+  </div>
+
+  <script>lucide.createIcons();</script>
+</body>
+</html>
