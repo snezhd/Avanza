@@ -111,7 +111,8 @@ docs: update AGENTS.md with socket event reference
 ```
 
 ### Rules
-- Summary line: imperative mood, lowercase after type, no period, max 72 chars
+- Single line only — no body, no footer, no attribution
+- Imperative mood, lowercase after colon, no period, max 72 chars
 - No `WIP` commits on `main`
 - Squash fixup commits before merging
 
